@@ -12,6 +12,7 @@ import Erase from "./pages/Erase";
 import Trail from "./pages/Trail";
 import Verify from "./pages/Verify";
 import Rules from "./pages/Rules";
+import Preempt from "./pages/Preempt";
 
 const links = [
   ["/", "盘面"],
@@ -26,6 +27,7 @@ const links = [
   ["/trail", "迁迹"],
   ["/verify", "核读"],
   ["/rules", "块规"],
+  ["/preempt", "抢占"],
 ];
 
 export default function App() {
@@ -53,6 +55,7 @@ export default function App() {
             <Route path="/trail" element={<Trail />} />
             <Route path="/verify" element={<Verify />} />
             <Route path="/rules" element={<Rules />} />
+            <Route path="/preempt" element={<Preempt />} />
           </Routes>
         </main>
         <nav className="rail">

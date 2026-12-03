@@ -2,7 +2,7 @@ from __future__ import annotations
 from pydantic import BaseModel, Field
 from fastapi import APIRouter
 from app.db import db
-from app.services.remap import clear_soft, list_bad, list_spare, mark_bad
+from app.services.remap import arm_wear, clear_soft, list_bad, list_spare, mark_bad
 
 router = APIRouter()
 
@@ -27,6 +27,12 @@ def mark(body: MarkIn):
 def soft_clear(body: MarkIn):
     with db() as conn:
         return clear_soft(conn, body.phys_no)
+
+
+@router.post("/磨损/到顶")
+def wear_arm(body: MarkIn):
+    with db() as conn:
+        return arm_wear(conn, body.phys_no)
 
 
 @router.get("/备块")

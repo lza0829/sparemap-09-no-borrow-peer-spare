@@ -97,7 +97,53 @@ def init_schema(conn: sqlite3.Connection) -> None:
           exhausted TEXT NOT NULL,
           soft_limit INTEGER NOT NULL,
           scrub TEXT NOT NULL,
-          wear_limit INTEGER NOT NULL
+          wear_limit INTEGER NOT NULL,
+          last_spare TEXT NOT NULL DEFAULT '磨损预留',
+          wear_armed_phys INTEGER,
+          wear_rule TEXT NOT NULL DEFAULT '无',
+          bad_armed_phys INTEGER,
+          bad_rule TEXT NOT NULL DEFAULT '无'
+        );
+        CREATE TABLE IF NOT EXISTS preempt_records (
+          id INTEGER PRIMARY KEY,
+          media_id INTEGER NOT NULL,
+          label INTEGER NOT NULL,
+          pre_free INTEGER NOT NULL,
+          spare_after INTEGER,
+          wear_lba INTEGER NOT NULL,
+          bad_lba INTEGER NOT NULL,
+          wear_phys INTEGER NOT NULL,
+          bad_phys INTEGER NOT NULL,
+          wear_print TEXT NOT NULL DEFAULT '',
+          bad_print TEXT NOT NULL DEFAULT '',
+          wear_result TEXT NOT NULL DEFAULT '未试',
+          bad_result TEXT NOT NULL DEFAULT '未试',
+          wear_receipt TEXT NOT NULL DEFAULT '',
+          bad_receipt TEXT NOT NULL DEFAULT '',
+          winner_lba INTEGER,
+          winner_phys INTEGER,
+          state TEXT NOT NULL DEFAULT '开',
+          at TEXT NOT NULL
         );
         """
     )
+    # 旧库补列：最后一块备块听谁，只能听一种，默认听磨损预留。
+    cols = {row["name"] for row in conn.execute("PRAGMA table_info(block_rules)").fetchall()}
+    additions = {
+        "last_spare": "TEXT NOT NULL DEFAULT '磨损预留'",
+        "wear_armed_phys": "INTEGER",
+        "wear_rule": "TEXT NOT NULL DEFAULT '无'",
+        "bad_armed_phys": "INTEGER",
+        "bad_rule": "TEXT NOT NULL DEFAULT '无'",
+    }
+    for name, decl in additions.items():
+        if name not in cols:
+            conn.execute(f"ALTER TABLE block_rules ADD COLUMN {name} {decl}")
+    # 红线：两个逻辑号不得落到同一物理号。
+    try:
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS map_phys_unique ON map_rows(media_id, phys_no)"
+        )
+    except sqlite3.IntegrityError:
+        # 老库已有脏映射时先让它能起，核读刷新会把这笔账挑出来。
+        pass
